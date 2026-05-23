@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ancient Egypt AI Agent | RAG Knowledge Base</title>
+  <meta name="description" content="Ask any question about Ancient Egypt and get grounded AI answers from the Encyclopedia of Ancient Egypt." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ── Background layers ─────────────────────────────────────────────── -->
+  <div class="bg-image" aria-hidden="true"></div>
+  <div class="bg-overlay" aria-hidden="true"></div>
+
+  <!-- ── Header ────────────────────────────────────────────────────────── -->
+  <header class="header" role="banner">
+    <div class="header-inner">
+      <span class="logo-icon" aria-hidden="true">𓂀</span>
+      <div>
+        <h1 class="logo-title">Ancient Egypt AI Agent</h1>
+        <p class="logo-sub">Powered by RAG · Encyclopedia of Ancient Egypt</p>
+      </div>
+      <div class="badge" id="status-badge">Checking…</div>
+      <button id="new-chat-btn" class="new-chat-btn" type="button" aria-label="Start a new conversation">𓃀 New Chat</button>
+    </div>
+  </header>
+
+  <!-- ── Main ──────────────────────────────────────────────────────────── -->
+  <main class="main" role="main">
+
+    <!-- Question form -->
+    <section class="card question-card" aria-label="Ask a question">
+      <label class="card-label" for="question-input">
+        <span class="label-icon" aria-hidden="true">𓁹</span>
+        Your Question
+      </label>
+      <div class="input-row">
+        <textarea
+          id="question-input"
+          class="question-textarea"
+          rows="3"
+          placeholder="e.g. What were the main gods of ancient Egypt?"
+          maxlength="600"
+          aria-describedby="char-count"
+        ></textarea>
+        <button id="ask-btn" class="ask-btn" type="button" aria-label="Ask the agent">
+          <span class="btn-text">Ask</span>
+          <span class="btn-icon" aria-hidden="true">→</span>
+        </button>
+      </div>
+      <div class="input-meta">
+        <span id="char-count" class="char-count">0 / 600</span>
+        <button id="clear-btn" class="clear-btn" type="button" aria-label="Clear question">Clear</button>
+      </div>
+
+      <!-- Suggested questions -->
+      <div class="suggestions" aria-label="Suggested questions">
+        <span class="suggestions-label">Try:</span>
+        <button class="suggestion-chip" data-q="What were the main gods of ancient Egypt?">Main gods</button>
+        <button class="suggestion-chip" data-q="How were the pyramids built?">Pyramids</button>
+        <button class="suggestion-chip" data-q="Who was Cleopatra and what was her legacy?">Cleopatra</button>
+        <button class="suggestion-chip" data-q="What is the significance of the Nile River?">The Nile</button>
+        <button class="suggestion-chip" data-q="What was the role of pharaohs in ancient Egypt?">Pharaohs</button>
+      </div>
+    </section>
+
+    <!-- Loading spinner -->
+    <div id="loading" class="loading" hidden aria-live="polite" aria-label="Loading answer">
+      <div class="spinner" aria-hidden="true">
+        <div class="hieroglyph-spin">𓃭</div>
+      </div>
+      <p class="loading-text">Consulting the scrolls…</p>
+    </div>
+
+    <!-- Answer card -->
+    <section id="answer-card" class="card answer-card" hidden aria-live="polite" aria-label="Answer">
+      <div class="answer-header">
+        <span class="answer-icon" aria-hidden="true">𓅓</span>
+        <h2 class="answer-title">Answer</h2>
+        <button id="copy-btn" class="copy-btn" type="button" aria-label="Copy answer to clipboard">Copy</button>
+      </div>
+      <p id="answer-text" class="answer-text"></p>
+
+      <details class="chunks-details" id="chunks-details">
+        <summary class="chunks-summary">
+          <span class="chunks-icon" aria-hidden="true">𓂋</span>
+          Retrieved Chunks
+          <span id="chunks-count" class="chunks-count"></span>
+        </summary>
+        <ul id="chunks-list" class="chunks-list" aria-label="Retrieved text chunks"></ul>
+      </details>
+    </section>
+
+    <!-- Error card -->
+    <div id="error-card" class="card error-card" hidden role="alert">
+      <span class="error-icon" aria-hidden="true">⚠</span>
+      <p id="error-text" class="error-text"></p>
+    </div>
+
+  </main>
+
+  <!-- ── Footer ────────────────────────────────────────────────────────── -->
+  <footer class="footer" role="contentinfo">
+    <p>NLP Competition · RAG AI Agent Challenge · Built with FastAPI + Groq + Pinecone</p>
+    <a href="/docs" target="_blank" rel="noopener" class="footer-link">API Docs ↗</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

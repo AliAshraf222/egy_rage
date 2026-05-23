@@ -1,0 +1,88 @@
+# Ancient Egypt RAG Agent — Architecture & Code Explanation
+
+This document provides a comprehensive overview of the project's architecture and a detailed explanation of each file's purpose and code mechanics.
+
+---
+
+## 1. High-Level Architecture
+
+The project is a Retrieval-Augmented Generation (RAG) system designed to answer questions about Ancient Egypt based solely on a provided PDF document ("Encyclopedia of Ancient Egypt").
+
+**The Core Flow:**
+1.  **Ingestion (One-time):** The PDF is read, split into smaller text "chunks," converted into numerical vectors (embeddings) using a local HuggingFace model, and uploaded to Pinecone (a cloud vector database).
+2.  **User Request:** A user asks a question via the frontend UI or API.
+3.  **Query Rewriting:** If the user is asking a follow-up question (e.g., "tell me more about him"), the system uses the conversation history to rewrite it into a standalone search query (e.g., "Tell me more about Ramses II").
+4.  **Retrieval:** The rewritten query is embedded using the same local model. Pinecone is searched to find the Top-K chunks that are most similar to the query.
+5.  **Generation:** The AI agent (powered by Groq's LLaMA 3.3) is given the user's question, the conversation history, and the retrieved text chunks as context. It generates a response based *only* on that context.
+6.  **Response:** The answer and the chunks used are returned to the user.
+
+---
+
+## 2. File Explanations
+
+### `config.py`
+**Purpose:** Centralized configuration management.
+**Explanation:** 
+Uses `pydantic-settings` to load configuration from environment variables or a `.env` file. It defines the expected types and default values for all API keys, model names, chunking parameters (size and overlap), and file paths. By using `extra="ignore"`, it safely ignores any unused variables in the `.env` file without crashing.
+
+### `embeddings.py`
+**Purpose:** Handles the conversion of text into numerical vectors (embeddings).
+**Explanation:**
+This module uses the `sentence-transformers` library to run the `BAAI/bge-base-en-v1.5` model locally. This means embeddings are generated on your machine without relying on external APIs (like Google Gemini) or rate limits. It provides two functions:
+- `embed_single(text)`: Used during retrieval to embed a single query quickly.
+- `embed_batch(texts)`: Used during ingestion to embed thousands of document chunks efficiently in batches, showing a progress bar.
+
+### `ingest.py`
+**Purpose:** The one-time setup script to process the PDF and populate the vector database.
+**Explanation:**
+1.  **Extract:** Uses `fitz` (PyMuPDF) to robustly extract plain text from every page of the PDF. PyMuPDF is used because it handles complex or slightly corrupted PDFs much better than other libraries.
+2.  **Chunk:** The `chunk_text` function splits the massive string of text into smaller, overlapping chunks (e.g., 800 characters with 100 characters overlap). Overlap ensures that context isn't lost if a sentence is split between two chunks.
+3.  **Embed:** Calls `embed_batch` from `embeddings.py` to convert all text chunks into vectors.
+4.  **Upload:** Connects to Pinecone, creates the index if it doesn't exist (specifying AWS as the cloud provider and `us-east-1` as the region), and uploads the vectors in batches, attaching the original text as metadata to each vector so it can be retrieved later.
+
+### `retriever.py`
+**Purpose:** The search engine for the RAG system.
+**Explanation:**
+It initializes the Pinecone client lazily (only when needed). The `retrieve(query)` function takes a user's search string, converts it into a vector using `embed_single`, and queries the Pinecone index to find the 5 (configurable) most mathematically similar vectors. It returns the original text strings associated with those top results.
+
+### `agent.py`
+**Purpose:** The "brain" of the application; orchestrates retrieval, memory, and answer generation.
+**Explanation:**
+1.  **Memory Management:** Uses a simple in-memory dictionary (`_sessions`) to store the last few conversational turns for each user session. This allows for follow-up questions.
+2.  **Query Rewriting:** The `_rewrite_query` function takes a follow-up question and the conversation history, then uses a lightweight LLM call to rewrite it into a standalone query. This solves the "pronoun problem" (e.g., turning "where did he live?" into "where did Ramses live?"), ensuring the retriever searches for the right keywords.
+3.  **The Main `ask()` Logic:**
+    - Generates or reuses a `session_id`.
+    - Trims history to avoid exceeding token limits.
+    - Rewrites the query if there is history.
+    - Calls `retriever.py` to get relevant chunks based on the rewritten query.
+    - Constructs a prompt containing the System Prompt (defining the AI's persona and rules), the conversational history, the newly retrieved context chunks, and the user's question.
+    - Calls Groq's fast API (using LLaMA-3.3-70b-versatile) to generate the final answer.
+    - Saves the new Q&A pair to the session memory.
+
+### `main.py`
+**Purpose:** The FastAPI application entry point.
+**Explanation:**
+Sets up the web server. It configures CORS (Cross-Origin Resource Sharing) to allow requests from any origin, includes the API routes (endpoints) defined in the `routers/` directory, and mounts the `frontend/` directory so that navigating to `http://localhost:8000` serves the HTML/CSS/JS UI.
+
+### `routers/ask.py`
+**Purpose:** Defines the API endpoint for asking questions.
+**Explanation:**
+Creates a `POST /ask` endpoint. It uses Pydantic models (`AskRequest`, `AskResponse`) to strictly validate incoming JSON requests (requiring a `question` string) and structure the output (returning the `answer`, `chunks_used`, and `session_id`). It delegates the actual processing to `agent.ask()`. It also includes a `/clear` endpoint to reset a session's memory.
+
+### `routers/health.py`
+**Purpose:** Defines a simple health-check endpoint.
+**Explanation:**
+Provides a `GET /health` endpoint that returns a simple `{"status": "ok"}`. This is commonly used in production environments (like Kubernetes or Docker) to verify the service is running and responsive.
+
+### `frontend/` (index.html, style.css, app.js)
+**Purpose:** The graphical user interface.
+**Explanation:**
+-   **`index.html`**: The structure of the page. It includes input fields, suggestion chips, loading states (animated hieroglyphs), and an area to display the answer and an accordion to view the raw retrieved chunks.
+-   **`style.css`**: A premium, Ancient Egypt-themed styling using dark navy, gold accents, glassmorphism (blurred backgrounds), and micro-animations for interactivity.
+-   **`app.js`**: Vanilla JavaScript that handles user interactions. It sends questions to the `/ask` endpoint, manages the `sessionId` state for follow-up questions, renders the answers, provides a "Copy to clipboard" feature, and includes a "New Chat" button to clear the current session.
+
+### `requirements.txt`
+**Purpose:** Lists all Python dependencies required to run the project.
+
+### `.env` & `.env.example`
+**Purpose:** Stores sensitive API keys securely outside of version control.
