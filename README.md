@@ -9,6 +9,8 @@ https://github.com/user-attachments/assets/bd2299d0-d955-4927-96b8-7b6ecfb5c397
 
 
 
+
+
 A highly focused, production-ready Retrieval-Augmented Generation (RAG) system built to answer questions about Ancient Egypt. This agent acts as a virtual historian, strictly grounding its answers in the provided knowledge base (*The Encyclopedia of Ancient Egypt*).
 
 ![Ancient Egypt Agent UI](project_documentation.txt) 
